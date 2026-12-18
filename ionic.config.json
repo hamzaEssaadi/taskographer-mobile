@@ -1,0 +1,7 @@
+{
+  "name": "taskographer-mobile",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "vue"
+}

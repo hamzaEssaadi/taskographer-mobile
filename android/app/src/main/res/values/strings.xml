@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">taskographer</string>
+    <string name="title_activity_main">taskographer</string>
+    <string name="package_name">com.taskographer.app</string>
+    <string name="custom_url_scheme">com.taskographer.app</string>
+</resources>
