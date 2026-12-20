@@ -24,14 +24,24 @@
       <ion-spinner v-if="loading && tasks.length === 0" class="page-spinner" name="crescent" />
 
       <main v-else class="page">
-        <h1>Welcome, {{ auth.user?.full_name ?? auth.user?.name ?? 'there' }}</h1>
-        <p class="subtitle">Your assigned tasks and reports.</p>
+        <div class="greeting">
+          <div class="avatar">{{ initials }}</div>
+          <div>
+            <h1>Welcome, {{ auth.user?.full_name ?? auth.user?.name ?? 'there' }}</h1>
+            <p class="subtitle">{{ todayLabel }} · Your assigned tasks and reports.</p>
+          </div>
+        </div>
 
         <p v-if="loadError" class="load-error">{{ loadError }}</p>
 
+        <div class="section-header">
+          <h2>My Tasks</h2>
+          <span v-if="tasks.length > 0" class="count-badge">{{ tasks.length }}</span>
+        </div>
+
         <ul class="task-list">
           <li v-for="task in tasks" :key="task.id">
-            <TaskCard :task="task" @report="reportTask = $event" />
+            <TaskCard :task="task" @report="reportTask = $event" @updated="onTaskUpdated" />
           </li>
 
           <li v-if="!loading && tasks.length === 0" class="empty-state">
@@ -61,7 +71,7 @@ import {
   type RefresherCustomEvent,
 } from '@ionic/vue';
 import { listOutline, logOutOutline } from 'ionicons/icons';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import ReportModal from '@/components/ReportModal.vue';
@@ -76,6 +86,26 @@ const tasks = ref<ApiTask[]>([]);
 const loading = ref(false);
 const loadError = ref<string | null>(null);
 const reportTask = ref<ApiTask | null>(null);
+
+const initials = computed(() => {
+  const name = auth.user?.full_name ?? auth.user?.name ?? '?';
+
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
+    .toUpperCase();
+});
+
+const todayLabel = computed(() =>
+  new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  }),
+);
 
 async function loadTasks(): Promise<void> {
   loading.value = true;
@@ -136,10 +166,11 @@ onMounted(loadTasks);
   justify-content: center;
   width: 2rem;
   height: 2rem;
-  border-radius: 0.5rem;
-  background: #4f46e5;
+  border-radius: 0.625rem;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
   color: #fff;
   font-size: 1rem;
+  box-shadow: 0 4px 10px -2px rgb(79 70 229 / 0.35);
 }
 
 .brand-name {
@@ -172,17 +203,67 @@ ion-toolbar {
   color: #4f46e5;
 }
 
+.greeting {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  box-shadow: 0 8px 16px -4px rgb(79 70 229 / 0.35);
+}
+
 h1 {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.375rem;
+  font-weight: 700;
   color: #0f172a;
+  letter-spacing: -0.01em;
 }
 
 .subtitle {
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
   color: #64748b;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 2rem;
+}
+
+.section-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: 9999px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .load-error {
@@ -193,24 +274,24 @@ h1 {
 
 .task-list {
   list-style: none;
-  margin: 2rem 0 0;
+  margin: 1rem 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.875rem;
 }
 
 .empty-state {
   border: 2px dashed #cbd5e1;
-  border-radius: 1rem;
-  background: #fff;
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
   padding: 4rem 1.5rem;
   text-align: center;
 }
 
 .empty-icon {
-  font-size: 2.5rem;
-  color: #cbd5e1;
+  font-size: 3rem;
+  color: #c7d2fe;
 }
 
 .empty-state h2 {

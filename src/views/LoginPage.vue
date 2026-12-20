@@ -20,7 +20,9 @@
               placeholder="you@example.com"
               autocomplete="email"
               required
-            />
+            >
+              <ion-icon slot="start" :icon="mailOutline" class="input-icon" />
+            </ion-input>
             <p v-if="auth.error" class="field-error">{{ auth.error }}</p>
           </div>
 
@@ -33,7 +35,9 @@
               placeholder="••••••••"
               autocomplete="current-password"
               required
-            />
+            >
+              <ion-icon slot="start" :icon="lockClosedOutline" class="input-icon" />
+            </ion-input>
           </div>
 
           <ion-button type="submit" expand="block" :disabled="auth.loading">
@@ -48,7 +52,7 @@
 
 <script setup lang="ts">
 import { IonButton, IonContent, IonIcon, IonInput, IonPage, IonSpinner } from '@ionic/vue';
-import { listOutline } from 'ionicons/icons';
+import { listOutline, lockClosedOutline, mailOutline } from 'ionicons/icons';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -71,6 +75,10 @@ async function onSubmit(): Promise<void> {
 </script>
 
 <style scoped>
+ion-content {
+  --background: linear-gradient(160deg, #eef2ff 0%, #f8fafc 45%, #ffffff 100%);
+}
+
 .login-container {
   display: flex;
   flex-direction: column;
@@ -93,13 +101,15 @@ async function onSubmit(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 1rem;
-  background: #4f46e5;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
   color: #fff;
-  font-size: 1.5rem;
-  box-shadow: 0 10px 15px -3px rgb(79 70 229 / 0.3);
+  font-size: 1.75rem;
+  box-shadow:
+    0 20px 25px -5px rgb(79 70 229 / 0.35),
+    0 8px 10px -6px rgb(79 70 229 / 0.3);
 }
 
 .brand h1 {
@@ -117,15 +127,15 @@ async function onSubmit(): Promise<void> {
 
 .card {
   background: #fff;
-  border-radius: 1rem;
-  padding: 1.5rem;
+  border-radius: 1.25rem;
+  padding: 1.75rem;
   box-shadow:
-    0 1px 3px 0 rgb(0 0 0 / 0.1),
-    0 1px 2px -1px rgb(0 0 0 / 0.1);
-  border: 1px solid rgb(15 23 42 / 0.05);
+    0 20px 25px -5px rgb(15 23 42 / 0.08),
+    0 8px 10px -6px rgb(15 23 42 / 0.06);
+  border: 1px solid rgb(226 232 240 / 0.8);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.125rem;
 }
 
 .field {
@@ -141,16 +151,27 @@ async function onSubmit(): Promise<void> {
 }
 
 ion-input {
-  --background: #fff;
+  --background: #f8fafc;
   --color: #0f172a;
   --placeholder-color: #94a3b8;
-  --padding-start: 0.75rem;
+  --padding-start: 2.25rem;
   --padding-end: 0.75rem;
-  --padding-top: 0.5rem;
-  --padding-bottom: 0.5rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.5rem;
+  --padding-top: 0.625rem;
+  --padding-bottom: 0.625rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
   font-size: 0.875rem;
+  min-height: 2.75rem;
+}
+
+ion-input:hover {
+  border-color: #cbd5e1;
+}
+
+.input-icon {
+  color: #94a3b8;
+  font-size: 1.125rem;
+  margin-inline-start: 0.75rem;
 }
 
 ion-input:focus-within {

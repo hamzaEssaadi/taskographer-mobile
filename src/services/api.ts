@@ -17,6 +17,10 @@ export interface ApiTaskReport {
   id: number;
   description: string;
   photo_urls: string[];
+  photo_thumbnails: string[];
+  photo_ids: number[];
+  audio_urls: string[];
+  audio_ids: number[];
   created_at: string | null;
   updated_at: string | null;
 }
@@ -30,6 +34,7 @@ export interface ApiTask {
   due_date: string | null;
   priority: 'normal' | 'high' | 'urgent';
   status: ApiTaskStatus;
+  employee_status: ApiTaskStatus;
   location_lat: number | null;
   location_lng: number | null;
   location_radius: number | null;
@@ -147,7 +152,7 @@ export const api = {
 
   submitReport(
     taskId: number,
-    data: { description: string; photos?: File[] },
+    data: { description: string; photos?: File[]; audios?: File[] },
   ): Promise<{ message: string; task: ApiTask }> {
     const formData = new FormData();
     formData.append('description', data.description);
@@ -156,9 +161,25 @@ export const api = {
       formData.append('photos[]', photo);
     }
 
+    for (const audio of data.audios ?? []) {
+      formData.append('audios[]', audio);
+    }
+
     return request<{ message: string; task: ApiTask }>(`/tasks/${taskId}/report`, {
       method: 'POST',
       body: formData,
+    });
+  },
+
+  deleteReportPhoto(taskId: number, mediaId: number): Promise<{ message: string; task: ApiTask }> {
+    return request<{ message: string; task: ApiTask }>(`/tasks/${taskId}/report/photos/${mediaId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  deleteReportAudio(taskId: number, mediaId: number): Promise<{ message: string; task: ApiTask }> {
+    return request<{ message: string; task: ApiTask }>(`/tasks/${taskId}/report/audios/${mediaId}`, {
+      method: 'DELETE',
     });
   },
 };

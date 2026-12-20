@@ -6,7 +6,12 @@
 </template>
 
 <script setup lang="ts">
+import 'maplibre-gl/dist/maplibre-gl.css';
+import * as maplibregl from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+
+maplibregl.config.WORKER_URL = workerUrl;
 
 const props = defineProps<{
   lat: number;
@@ -17,68 +22,153 @@ const props = defineProps<{
 const mapEl = ref<HTMLElement | null>(null);
 const loadError = ref<string | null>(null);
 
-const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
-
-let map: any = null;
+let map: maplibregl.Map | null = null;
 let observer: ResizeObserver | null = null;
 
-function googleMaps(): Promise<any> {
-  return new Promise((resolve, reject) => {
-    const existing = (window as any).google?.maps;
+function circlePolygon(
+  centerLat: number,
+  centerLng: number,
+  radiusMeters: number,
+): GeoJSON.Feature {
+  const points: [number, number][] = [];
+  const dLat = radiusMeters / 111320;
+  const dLng = radiusMeters / (111320 * Math.cos((centerLat * Math.PI) / 180));
 
-    if (existing) {
-      resolve(existing);
-      return;
-    }
+  for (let i = 0; i <= 128; i++) {
+    const angle = (i / 128) * Math.PI * 2;
+    points.push([
+      centerLng + dLng * Math.cos(angle),
+      centerLat + dLat * Math.sin(angle),
+    ]);
+  }
 
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}`;
-    script.async = true;
-    script.onload = () => resolve((window as any).google.maps);
-    script.onerror = () => reject(new Error('load failed'));
-    document.head.appendChild(script);
-  });
+  return {
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Polygon', coordinates: [points] },
+  };
+}
+
+/**
+ * Fetch the OpenFreeMap style and strip Western Sahara references:
+ * the place label and every admin boundary layer.
+ */
+async function loadStyle(): Promise<any> {
+  const response = await fetch('https://tiles.openfreemap.org/styles/liberty');
+  const style = await response.json();
+
+  style.layers = (style.layers ?? []).filter(
+    (layer: any) =>
+      !layer.id.startsWith('boundary_') &&
+      layer.type !== 'raster' &&
+      layer.type !== 'raster-particle' &&
+      layer.type !== 'hillshade' &&
+      layer.id !== 'background',
+  );
+
+  const exclusion = [
+    'all',
+    ['!=', ['get', 'name:en'], 'Western Sahara'],
+    ['!=', ['get', 'name'], 'Western Sahara'],
+  ];
+
+  for (const layer of style.layers ?? []) {
+    layer.filter = layer.filter
+      ? ['all', layer.filter, ...exclusion.slice(1)]
+      : exclusion;
+  }
+
+  return style;
 }
 
 async function init() {
-  if (!apiKey) {
-    loadError.value = 'Map is not configured.';
+  if (!mapEl.value) {
     return;
   }
 
   try {
-    const maps = await googleMaps();
-    const position = { lat: props.lat, lng: props.lng };
+    const style = await loadStyle();
 
-    map = new maps.Map(mapEl.value, {
-      center: position,
-      zoom: 14,
-      mapTypeControl: false,
-      streetViewControl: false,
-      fullscreenControl: false,
-      gestureHandling: 'cooperative',
+    map = new maplibregl.Map({
+      container: mapEl.value,
+      style,
+      center: [props.lng, props.lat],
+      zoom: 13,
+      attributionControl: { compact: true },
     });
 
-    new maps.Marker({ position, map });
+    map.on('load', () => {
+      if (!map) {
+        return;
+      }
 
-    new maps.Circle({
-      strokeColor: '#4f46e5',
-      strokeOpacity: 0.8,
-      strokeWeight: 2,
-      fillColor: '#4f46e5',
-      fillOpacity: 0.12,
-      map,
-      center: position,
-      radius: props.radius ?? 1000,
-      editable: false,
-      draggable: false,
+      // Task area marker + circle.
+      const element = document.createElement('div');
+      element.style.cssText =
+        'width:14px;height:14px;border-radius:9999px;background:#4f46e5;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)';
+
+      new maplibregl.Marker({ element, anchor: 'center' })
+        .setLngLat([props.lng, props.lat])
+        .addTo(map);
+
+      map.addSource('task-area', {
+        type: 'geojson',
+        data: circlePolygon(props.lat, props.lng, props.radius ?? 1000),
+      });
+      map.addLayer({
+        id: 'task-area-fill',
+        type: 'fill',
+        source: 'task-area',
+        paint: { 'fill-color': '#4f46e5', 'fill-opacity': 0.12 },
+      });
+      map.addLayer({
+        id: 'task-area-line',
+        type: 'line',
+        source: 'task-area',
+        paint: {
+          'line-color': '#4f46e5',
+          'line-width': 2,
+          'line-opacity': 0.8,
+        },
+      });
+
+      // Morocco boundary overlay.
+      fetch('/geo/morocco.geojson')
+        .then((response) => response.json())
+        .then((data) => {
+          if (!map) {
+            return;
+          }
+
+          map.addSource('morocco-boundary', {
+            type: 'geojson',
+            data,
+          });
+          map.addLayer({
+            id: 'morocco-boundary-fill',
+            type: 'fill',
+            source: 'morocco-boundary',
+            paint: { 'fill-color': '#4f46e5', 'fill-opacity': 0.04 },
+          });
+          map.addLayer({
+            id: 'morocco-boundary-line',
+            type: 'line',
+            source: 'morocco-boundary',
+            paint: {
+              'line-color': '#4f46e5',
+              'line-width': 2,
+              'line-opacity': 0.9,
+            },
+          });
+        })
+        .catch(() => {});
     });
 
-    // Google Maps needs a resize nudge when rendered inside a modal.
+    // MapLibre needs a resize nudge when rendered inside a modal.
     observer = new ResizeObserver(() => {
-      (window as any).google?.maps?.event?.trigger(map, 'resize');
+      map?.resize();
     });
-    observer.observe(mapEl.value as HTMLElement);
+    observer.observe(mapEl.value);
   } catch {
     loadError.value = 'Could not load the map.';
   }
@@ -88,6 +178,8 @@ onMounted(init);
 
 onBeforeUnmount(() => {
   observer?.disconnect();
+  map?.remove();
+  map = null;
 });
 </script>
 

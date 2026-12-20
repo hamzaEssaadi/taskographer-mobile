@@ -6,6 +6,12 @@
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
         <string>taskographer</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Taskographer needs camera access to attach photos to task reports.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Taskographer needs photo library access to attach photos to task reports.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Taskographer needs microphone access to record audio notes for task reports.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
